@@ -1,12 +1,31 @@
-import ollama
+from utils.aws_client import get_bedrock_client
+from config import EMBEDDING_DIMENSIONS, EMBEDDING_MODEL
+import json
 
 def embedder(query: str) -> list:
 
-    response = ollama.embed(
-        model="embeddinggemma-2:740m",
-        input=query
+    request_body = {
+        "taskType": "SINGLE_EMBEDDING",
+        "singleEmbeddingParams": {
+            "embeddingPurpose": "GENERIC_INDEX",
+            "embeddingDimension": EMBEDDING_DIMENSIONS,
+            "text": {
+                "truncationMode": "END",
+                "value": query
+            }
+        }
+    }
+
+    bedrock_client = get_bedrock_client()
+    response = bedrock_client.invoke_model(
+        modelId=EMBEDDING_MODEL,
+        body=json.dumps(request_body),
+        accept="application/json",
+        contentType="application/json"
     )
 
-    embedding = response["embeddings"][0]
+    response_body = json.loads(response["body"].read())
+
+    embedding = response_body["embeddings"][0]["embedding"]
 
     return embedding

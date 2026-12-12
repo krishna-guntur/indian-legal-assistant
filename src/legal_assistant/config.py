@@ -8,3 +8,11 @@ def find_project_root() -> Path:
 
 BASE_DIR = find_project_root()
 DATA_DIR = BASE_DIR/ "data"
+
+# AWS Config
+BUCKET_NAME = "kp-master-bucket"
+INGESTION_PATH="test/"
+EMBEDDING_MODEL = "amazon.nova-2-multimodal-embeddings-v1:0"
+EMBEDDING_DIMENSIONS = 1024
+
+
