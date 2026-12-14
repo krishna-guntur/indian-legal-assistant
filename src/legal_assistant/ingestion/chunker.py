@@ -2,6 +2,7 @@ import uuid
 
 def chunker(pages: list) -> list:
 
+    print("Chunking the loaded documents")
     if not pages:
         print("Empty list received")
         return []

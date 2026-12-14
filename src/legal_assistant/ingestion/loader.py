@@ -20,6 +20,7 @@ def load_pdf(filename: Path) -> list[str]:
 
 def load_documents(filepath: Path) -> list[str]:
 
+    print("Loading documents...")
     if not filepath.exists():
         raise FileNotFoundError(f"Directory not found: {filepath}")
 
