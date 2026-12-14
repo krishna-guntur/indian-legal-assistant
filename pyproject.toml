@@ -12,6 +12,7 @@ dependencies = [
     "langchain-ollama>=1.2.0",
     "langchain-text-splitters>=1.2.0",
     "ollama>=0.6.5",
+    "opensearch-py>=3.2.0",
     "pandas>=3.1.2",
     "pathlib>=1.0.1",
     "pymupdf>=2.2",

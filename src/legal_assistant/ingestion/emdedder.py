@@ -1,6 +1,8 @@
 from utils.aws_client import get_bedrock_client
-from config import EMBEDDING_DIMENSIONS, EMBEDDING_MODEL
 import json
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
 def embedder(query: str) -> list:
 
@@ -8,7 +10,7 @@ def embedder(query: str) -> list:
         "taskType": "SINGLE_EMBEDDING",
         "singleEmbeddingParams": {
             "embeddingPurpose": "GENERIC_INDEX",
-            "embeddingDimension": EMBEDDING_DIMENSIONS,
+            "embeddingDimension": int(os.getenv("EMBEDDING_DIMENSIONS")),
             "text": {
                 "truncationMode": "END",
                 "value": query
@@ -18,7 +20,7 @@ def embedder(query: str) -> list:
 
     bedrock_client = get_bedrock_client()
     response = bedrock_client.invoke_model(
-        modelId=EMBEDDING_MODEL,
+        modelId=os.getenv("EMBEDDING_MODEL"),
         body=json.dumps(request_body),
         accept="application/json",
         contentType="application/json"
