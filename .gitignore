@@ -5,6 +5,8 @@ build/
 dist/
 wheels/
 *.egg-info
+package/
+.lambda-package/
 
 # Virtual environments
 .venv
@@ -16,3 +18,5 @@ data/
 vscode/
 
 .env
+legal-assistant-lambda.zip
+requirements-lambda.txt

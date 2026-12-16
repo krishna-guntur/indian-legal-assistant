@@ -1,4 +1,4 @@
-from utils.aws_client import get_opensearch_client
+from legal_assistant.utils.aws_client import get_opensearch_client
 
 def put_opensearch(embed_dict: dict):
 

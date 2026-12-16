@@ -1,20 +1,23 @@
-import pymupdf
+from io import BytesIO
 from pathlib import Path
 
-def load_pdf(filename: Path) -> list[str]:
+from pypdf import PdfReader
+
+
+def load_pdf(filename: Path | bytes) -> list[dict[str, str | int]]:
 
     pages = []
 
-    with pymupdf.open(filename) as doc:
-        for pagenumber, page in enumerate(doc, start=1):
-
-            content = page.get_text("text").strip()
-
-            pages.append({
-                "page_number": pagenumber,
-                "content": content,
-                "source": str(filename)
-            })
+    source = str(filename)
+    pdf_file = BytesIO(filename) if isinstance(filename, bytes) else filename
+    reader = PdfReader(pdf_file)
+    for pagenumber, page in enumerate(reader.pages, start=1):
+        content = (page.extract_text() or "").strip()
+        pages.append({
+            "page_number": pagenumber,
+            "content": content,
+            "source": source,
+        })
 
     return pages
 

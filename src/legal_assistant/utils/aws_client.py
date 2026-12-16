@@ -1,56 +1,92 @@
-import boto3
-from opensearchpy import OpenSearch, RequestsHttpConnection, AWSV4SignerAuth
-import os
-from dotenv import load_dotenv
-load_dotenv()
+import json
+import logging
+from urllib.parse import unquote_plus
+import time
 
-def get_s3_client():
-    s3_client = boto3.Session.client("s3", region_name="us-east-1")
-    return s3_client
+from legal_assistant.utils.aws_client import get_s3_client, move_to_processed
 
-def get_bedrock_client():
-    embed_model = boto3.Session.client("bedrock-runtime", region_name="us-east-1")
-    return embed_model
+from legal_assistant.ingestion.chunker import chunker
+from legal_assistant.ingestion.emdedder import embedder
+from legal_assistant.ingestion.loader import load_pdf
+from legal_assistant.ingestion.opensearch_ingestion import put_opensearch
 
-def get_opensearch_client():
-    credentials = boto3.Session.get_credentials()
-    OPENSEARCH_HOST = os.getenv("OPENSEARCH_HOST")
-    REGION = os.getenv("AWS_REGION_NAME")
-    OPENSEARCH_SERVICE = os.getenv("OPENSEARCH_SERVICE")
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
-    auth = AWSV4SignerAuth(
-        credentials=credentials,
-        region=REGION,
-        service=OPENSEARCH_SERVICE
-    )
+s3_client = get_s3_client()
 
-    opensearch_client = OpenSearch(
-        hosts=[{"host": OPENSEARCH_HOST, 
-                "port":443}],
-        http_auth=auth,
-        use_ssl=True,
-        verify_certs=True,
-        connection_class=RequestsHttpConnection
-    )
+def lambda_handler(event, context):
 
-    return opensearch_client
+    try:
+        logger.info(
+            "Starting ingestion for %d SQS record(s)",
+            len(event.get("Records", [])),
+        )
+        for sqs_record in event["Records"]:
+            s3_event = json.loads(sqs_record["body"])
+            for s3_record in s3_event["Records"]:
+                bucket = s3_record["s3"]["bucket"]["name"]
+                object_key = unquote_plus(s3_record["s3"]["object"]["key"])
 
-def move_to_processed(bucket: str, objectKey: str):
-    s3_client = boto3.Session.client("s3", region_name="us-east-1")
-    filename = objectKey.split("/")[-1]
-    processed_path=os.getenv('PROCESSED_PATH')
-    destination_key=f"{processed_path}{filename}"
+            response = s3_client.get_object(
+                Bucket=bucket,
+                Key=object_key
+            )
 
-    s3_client.copy_object(
-        Bucket=bucket,
-        CopySource={
-            "Bucket":bucket,
-            "Key":objectKey
-        },
-        Key=destination_key
-    )
+            pdf_content = response["Body"].read()
+            logger.info("Loaded PDF from s3://%s/%s", bucket, object_key)
+            pages = load_pdf(pdf_content)
+            chunks = chunker(pages)
+            logger.info(
+                "Extracted %d page(s) and created %d chunk(s)",
+                len(pages),
+                len(chunks),
+            )
 
-    s3_client.delete_object(
-        Bucket=bucket,
-        Key=objectKey
-    )
+            indexed_chunks = 0
+            for chunk in chunks:
+                emdebbing = embedder(chunk.get("content"))        
+                embed_dict = {
+                    "chunk_id": chunk["chunk_id"],
+                    "source": chunk["source"],
+                    "page_number": chunk["page_number"],
+                    "content": chunk["content"],
+                    "embedding": emdebbing,
+                }
+
+                put_opensearch(embed_dict)
+                indexed_chunks += 1
+                time.sleep(3)
+
+            
+            logger.info(
+                "Indexed %d chunk(s) from s3://%s/%s",
+                indexed_chunks,
+                bucket,
+                object_key,
+            )
+
+            logger.info(
+                "Successfully completed ingestion for s3://%s/%s",
+                bucket,
+                object_key,
+            )
+
+            logger.info(
+                "Moving the processed file s3://%s/%s", 
+                bucket, 
+                object_key
+            )
+
+            move_to_processed(bucket, object_key)
+
+            logger.info(
+                "Ingestion process completed for s3://%s/%s", 
+                bucket, 
+                object_key
+            )
+
+    except Exception:
+        raise
+
+    return {"statusCode": 200}

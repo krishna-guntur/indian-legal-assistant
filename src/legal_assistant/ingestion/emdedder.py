@@ -1,4 +1,4 @@
-from utils.aws_client import get_bedrock_client
+from legal_assistant.utils.aws_client import get_bedrock_client
 import json
 import os
 from dotenv import load_dotenv
