@@ -3,12 +3,12 @@ import logging
 from urllib.parse import unquote_plus
 import time
 
-from legal_assistant.utils.aws_client import get_s3_client, move_to_processed
+from ila_embed_ingest.utils.aws_client import get_s3_client, move_to_processed
 
-from legal_assistant.ingestion.chunker import chunker
-from legal_assistant.ingestion.emdedder import embedder
-from legal_assistant.ingestion.loader import load_pdf
-from legal_assistant.ingestion.opensearch_ingestion import put_opensearch
+from ila_embed_ingest.ingestion.chunker import chunker
+from ila_embed_ingest.ingestion.emdedder import embedder
+from ila_embed_ingest.ingestion.loader import load_pdf
+from ila_embed_ingest.ingestion.opensearch_ingestion import put_opensearch
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -62,12 +62,6 @@ def lambda_handler(event, context):
             logger.info(
                 "Indexed %d chunk(s) from s3://%s/%s",
                 indexed_chunks,
-                bucket,
-                object_key,
-            )
-
-            logger.info(
-                "Successfully completed ingestion for s3://%s/%s",
                 bucket,
                 object_key,
             )
