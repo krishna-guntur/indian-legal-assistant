@@ -1,7 +1,7 @@
 [project]
-name = "indian-legal-assistant"
+name = "lambda-ila-embed-ingestion"
 version = "0.1.0"
-description = "Indian Legal Assistant RAG application"
+description = "Ingestion pipeline for documents and embeddings"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
